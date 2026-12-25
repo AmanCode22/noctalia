@@ -45,8 +45,6 @@ namespace noctalia::config::schema {
   }
 
   namespace {
-    // Poll-second floats are stored verbatim here; the [1,120]/disabled clamping
-    // happens at consumption, not at parse time; so no Range is attached.
     const Schema<PowerProfileConfig>& powerSchema() {
       static const Schema<PowerProfileEntry> entry = {
           field(&PowerProfileEntry::label, "label"),
@@ -73,6 +71,8 @@ namespace noctalia::config::schema {
       return schema;
     }
 
+    // Poll-second floats are stored verbatim here; the [1,120]/disabled clamping
+    // happens at consumption, not at parse time; so no Range is attached.
     const Schema<SystemConfig::MonitorConfig>& systemMonitorSchema() {
       static const Schema<SystemConfig::MonitorConfig> s = {
           field(&SystemConfig::MonitorConfig::enabled, "enabled"),

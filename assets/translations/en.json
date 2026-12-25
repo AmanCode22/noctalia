@@ -1112,6 +1112,7 @@
       "done": "Done",
       "down": "Move down",
       "edit": "Edit",
+      "empty": "No visible profiles",
       "external": "Show external power profile changes",
       "failed": "The provider rejected the profile change.",
       "format": "Power profile OSD format",

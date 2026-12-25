@@ -7,7 +7,6 @@
 #include "util/string_utils.h"
 
 #include <algorithm>
-#include <array>
 #include <map>
 #include <optional>
 #include <sdbus-c++/IProxy.h>
@@ -331,21 +330,23 @@ void PowerProfilesService::finishSwitch(std::string error) {
   }
   if (!m_queued.empty()) {
     const auto target = std::exchange(m_queued, {});
-    if (setActiveProfile(target)) {
+    if (setActiveProfile(target, m_queuedFeedback)) {
       return;
     }
   }
   refresh();
 }
 
-bool PowerProfilesService::setActiveProfile(std::string_view profile) {
+bool PowerProfilesService::setActiveProfile(std::string_view profile, bool feedback) {
   if (profile.empty() || m_state.backend.empty() || !std::ranges::contains(profiles(), profile)) {
     return false;
   }
   if (m_switching) {
+    m_queuedFeedback = feedback;
     m_queued = profile;
     return true;
   }
+  m_feedback = feedback;
   m_switching = true;
   const std::string requested(profile);
   m_pendingLocalActiveProfile = requested;
@@ -384,11 +385,11 @@ bool PowerProfilesService::setActiveProfile(std::string_view profile) {
   return true;
 }
 
-bool PowerProfilesService::cycleActiveProfile(int direction) {
+bool PowerProfilesService::cycleActiveProfile(int direction, bool feedback) {
   const auto& current = !m_queued.empty() ? m_queued
       : m_pendingLocalActiveProfile       ? *m_pendingLocalActiveProfile
                                           : activeProfile();
-  return setActiveProfile(power::nextProfile(m_cycle, current, direction));
+  return setActiveProfile(power::nextProfile(m_cycle, current, direction), feedback);
 }
 
 PowerProfilesChangeOrigin PowerProfilesService::consumeActiveProfileChangeOrigin(std::string_view profile) {
@@ -443,7 +444,7 @@ void PowerProfilesService::registerIpc(IpcService& ipc) {
       return "error: unknown profile \"" + profile + "\"" + suffix;
     }
 
-    if (!setActiveProfile(profile)) {
+    if (!setActiveProfile(profile, true)) {
       return "error: failed to set power profile\n";
     }
     return "ok\n";
@@ -456,7 +457,7 @@ void PowerProfilesService::registerIpc(IpcService& ipc) {
     } else if (!direction.empty() && direction != "next") {
       return "error: power-cycle takes next or prev\n";
     }
-    if (!cycleActiveProfile(step)) {
+    if (!cycleActiveProfile(step, true)) {
       if (profiles().empty() && activeProfile().empty()) {
         return "error: could not cycle power profile (profile list not loaded)\n";
       }

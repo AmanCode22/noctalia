@@ -33,6 +33,17 @@ jobs:
           persist-credentials: false
       - run: |
           just configure release
+          ninja -C build-release -t targets all | cut -d: -f1 | grep -E 'libnoctalia_core.a.p/.*(application_events|application_ipc|application_services|config_schema_system|power_profiles_service|widget_factory|power_profile_widget|power_profile_widget_definition|shortcut_registry|power_tab|settings_content|settings_registry_notifications|settings_window_scene)\.cpp.o
+          meson compile -C build-release -j 4 noctalia noctalia-pam-helper
+          DESTDIR="$PWD/stage" meson install -C build-release --no-rebuild
+          tar -czf noctalia-fedora44.tar.gz -C stage .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noctalia-fedora44
+          path: noctalia-fedora44.tar.gz
+ > /tmp/targets
+          cat /tmp/targets
+          ninja -C build-release -j 4 -k 0 $(cat /tmp/targets)
           meson compile -C build-release -j 3 noctalia noctalia-pam-helper
           DESTDIR="$PWD/stage" meson install -C build-release --no-rebuild
           tar -czf noctalia-fedora44.tar.gz -C stage .

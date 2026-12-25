@@ -1594,13 +1594,18 @@ std::unique_ptr<Flex> SettingsWindow::buildBody(
 }
 
 void SettingsWindow::addPowerSettings(const Config& cfg) {
-  using namespace settings;
   using i18n::tr;
+  using settings::ButtonSetting;
+  using settings::SelectSetting;
+  using settings::SettingControl;
+  using settings::SettingsSection;
+  using settings::TextSetting;
+  using settings::ToggleSetting;
   const auto& options = cfg.system.power;
   const auto add =
       [this](std::string title, std::string detail, std::vector<std::string> path, SettingControl control) {
         m_settingsRegistry.push_back(
-            registry::makeEntry(
+            settings::registry::makeEntry(
                 SettingsSection::System, "power", std::move(title), std::move(detail), std::move(path),
                 std::move(control), "power profile tuned ppd"
             )
@@ -1646,7 +1651,7 @@ void SettingsWindow::addPowerSettings(const Config& cfg) {
     setSettingOverrides(std::move(changes));
   };
   action(
-      tr("power.settings.preview"), preview.empty() ? tr("power.settings.none") : preview, tr("power.settings.all"),
+      tr("power.settings.preview"), preview.empty() ? tr("power.settings.empty") : preview, tr("power.settings.all"),
       [bulk] { bulk(true); }
   );
   action(tr("power.settings.hide"), {}, tr("power.settings.none"), [bulk] { bulk(false); });

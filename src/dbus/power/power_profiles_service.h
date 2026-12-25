@@ -57,8 +57,9 @@ public:
   const std::string& activeProfile() const noexcept { return m_state.activeProfile; }
   const std::vector<std::string>& profiles() const noexcept { return m_state.profiles; }
 
-  [[nodiscard]] bool setActiveProfile(std::string_view profile);
-  [[nodiscard]] bool cycleActiveProfile(int direction = 1);
+  [[nodiscard]] bool setActiveProfile(std::string_view profile, bool feedback = false);
+  [[nodiscard]] bool cycleActiveProfile(int direction = 1, bool feedback = false);
+  bool feedbackRequested() const { return m_feedback; }
 
   void registerIpc(IpcService& ipc);
 
@@ -81,6 +82,8 @@ private:
   std::string m_queued;
   std::string m_switchError;
   bool m_switching = false;
+  bool m_feedback = false;
+  bool m_queuedFeedback = false;
   std::uint64_t m_revision = 0;
   std::unique_ptr<sdbus::IProxy> m_proxy;
   std::shared_ptr<int> m_lifetimeToken = std::make_shared<int>(0);
