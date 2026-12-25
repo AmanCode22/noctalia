@@ -18,9 +18,10 @@ jobs:
           run-id: 51804413254
       - name: Install test dependencies
         run: |
-          dnf install -y --setopt=install_weak_deps=False sway grim mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
+          dnf install -y --setopt=install_weak_deps=False sway grim mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel tomlplusplus-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
           tar -xzf noctalia-fedora44.tar.gz -C /
           ldd /usr/local/bin/noctalia
+          install -m0755 "$(command -v sway)" /usr/local/bin/sway-headless
           useradd -m -d /tmp/demo demo
       - name: Capture native surfaces
         run: |
@@ -85,7 +86,7 @@ jobs:
           output * bg #253043 solid_color
           default_border none
           seat seat0 hide_cursor 1000' > sway.conf
-          sway -c "$PWD/sway.conf" > sway.log 2>&1 &
+          sway-headless -c "$PWD/sway.conf" > sway.log 2>&1 &
           sleep 2
           cat sway.log
           export WAYLAND_DISPLAY=$(basename "$(find "$XDG_RUNTIME_DIR" -type s -name 'wayland-*' | head -1)")
