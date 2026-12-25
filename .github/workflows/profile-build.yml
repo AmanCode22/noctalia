@@ -1,0 +1,42 @@
+name: Fedora profile build
+on:
+  push:
+    branches: [test/power-profiles-fedora]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:44
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git meson gcc-c++ just ccache tar zstd \
+            wayland-devel wayland-protocols-devel \
+            libEGL-devel mesa-libGLES-devel \
+            freetype-devel fontconfig-devel \
+            cairo-devel pango-devel harfbuzz-devel \
+            libxkbcommon-devel glib2-devel \
+            libsecret-devel libsodium-devel \
+            sdbus-cpp-devel pipewire-devel wireplumber-devel \
+            pam-devel polkit-devel libcurl-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel \
+            libqalculate-devel libxml2-devel \
+            md4c-devel tomlplusplus-devel libical-devel \
+            json-devel stb_image_resize2-devel stb_image_write-devel \
+            jemalloc-devel mold
+
+      - uses: actions/checkout@v6
+
+        with:
+          persist-credentials: false
+      - run: |
+          just configure release
+          meson compile -C build-release -j 3 noctalia noctalia-pam-helper
+          DESTDIR="$PWD/stage" meson install -C build-release --no-rebuild
+          tar -czf noctalia-fedora44.tar.gz -C stage .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noctalia-fedora44
+          path: noctalia-fedora44.tar.gz
