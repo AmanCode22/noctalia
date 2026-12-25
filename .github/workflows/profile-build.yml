@@ -13,7 +13,7 @@ jobs:
       - name: Install dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-            git meson gcc-c++ just ccache tar zstd \
+            dbus-daemon git meson gcc-c++ just ccache tar zstd \
             wayland-devel wayland-protocols-devel \
             libEGL-devel mesa-libGLES-devel \
             freetype-devel fontconfig-devel \
@@ -34,17 +34,21 @@ jobs:
       - run: |
           just configure release
           meson configure build-release -Doptimization=1 -Dtests=enabled
+          meson compile -C build-release -j 4 generated-headers
+          ninja -C build-release power_provider_integration_test.p/tests_power_provider_integration_test.cpp.o
           ninja -C build-release -t targets all | cut -d: -f1 | grep -E 'libnoctalia_core.a.p/.*(application_events|application_ipc|application_services|config_schema_system|power_profiles_service|widget_factory|power_profile_widget|power_profile_widget_definition|shortcut_registry|power_tab|settings_content|settings_registry_notifications|settings_window_scene)\.cpp.o$' > /tmp/targets
           cat /tmp/targets
           ninja -C build-release -j 4 -k 0 $(cat /tmp/targets)
       - name: Build shell and run targeted tests
         run: |
-          meson compile -C build-release -j 4 noctalia noctalia-pam-helper power_profiles_test widget_definition_test
-          meson test -C build-release --no-rebuild --print-errorlogs power_profiles widget_definition
-          python3 tools/i18n-check.py
+          meson compile -C build-release -j 4 noctalia noctalia-pam-helper power_profiles_test widget_definition_test power_provider_integration_test
           DESTDIR="$PWD/stage" meson install -C build-release --no-rebuild
           tar -czf noctalia-fedora44.tar.gz -C stage .
       - uses: actions/upload-artifact@v4
         with:
           name: noctalia-fedora44
           path: noctalia-fedora44.tar.gz
+      - name: Verify service, model and widget
+        run: |
+          meson test -C build-release --no-rebuild --print-errorlogs power_profiles widget_definition power_provider_integration
+          python3 tools/i18n-check.py
