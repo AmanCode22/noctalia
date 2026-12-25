@@ -1,0 +1,118 @@
+name: Headless profile checks
+on:
+  push:
+    branches: [test/profile-ui]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:44
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: noctalia-fedora44
+          github-token: ${{ github.token }}
+          run-id: 51804413254
+      - name: Install test dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False sway grim mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
+          tar -xzf noctalia-fedora44.tar.gz -C /
+          ldd /usr/local/bin/noctalia
+          useradd -m -d /tmp/demo demo
+      - name: Capture native surfaces
+        run: |
+          cd /tmp/demo
+          cat > config.toml <<'EOF'
+          [shell]
+          telemetry_enabled = false
+          setup_wizard_enabled = false
+          [bar]
+          order = ["default"]
+          [bar.default]
+          position = "top"
+          thickness = 42
+          start = ["launcher","workspaces"]
+          center = ["clock"]
+          end = ["power_profile","control-center","session"]
+          EOF
+          cat > fake.py <<'EOF'
+          import dbus
+          import dbus.service
+          import dbus.mainloop.glib
+          from gi.repository import GLib
+          
+          dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+          iface = 'com.redhat.tuned.control'
+          class Profiles(dbus.service.Object):
+              active = 'balanced'
+              @dbus.service.method(iface, in_signature='',out_signature='a(ss)')
+              def profiles2(self):
+                  return [('powersave','Minimize energy use'),('balanced-battery','Prefer longer battery life'),('balanced','Balance power and responsiveness'),('balanced-perf','Improve responsiveness on AC'),('throughput-performance','Favor sustained throughput'),('virtual-guest','Guest virtual machines')]
+              @dbus.service.method(iface,in_signature='',out_signature='s')
+              def active_profile(self):
+                  return self.active
+              @dbus.service.signal(iface,signature='sbs')
+              def profile_changed(self,name,success,message):
+                  pass
+              @dbus.service.method(iface,in_signature='s',out_signature='(bs)')
+              def switch_profile(self,name):
+                  self.active=str(name)
+                  print('Switched to',self.active,flush=True)
+                  self.profile_changed(self.active,True,'')
+                  return True,''
+          bus=dbus.SessionBus()
+          name=dbus.service.BusName('com.redhat.tuned',bus=bus)
+          obj=Profiles(name,'/Tuned')
+          GLib.MainLoop().run()
+          EOF
+          cat > demo.sh <<'EOF'
+          #!/bin/bash
+          set -eux
+          trap 'tail -60 shell.log || true' EXIT
+          export HOME="/tmp/demo" XDG_RUNTIME_DIR="/tmp/demo/runtime"
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1
+          export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+          export NOCTALIA_APP_ASSETS_DIR=/usr/local/share/noctalia/assets
+          export PATH="/usr/local/bin:$PATH"
+          mkdir -p "$HOME/.config/noctalia" "$XDG_RUNTIME_DIR" "$HOME/screens"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          cp config.toml "$HOME/.config/noctalia/config.toml"
+          python3 fake.py > switches.log &
+          echo 'output * mode 1600x1000
+          output * bg #253043 solid_color
+          default_border none
+          seat seat0 hide_cursor 1000' > sway.conf
+          sway -c "$PWD/sway.conf" > sway.log 2>&1 &
+          sleep 2
+          cat sway.log
+          export WAYLAND_DISPLAY=$(basename "$(find "$XDG_RUNTIME_DIR" -type s -name 'wayland-*' | head -1)")
+          export SWAYSOCK=$(find "$XDG_RUNTIME_DIR" -name 'sway-ipc*' | head -1)
+          noctalia > shell.log 2>&1 &
+          pid=$!
+          sleep 5
+          tail -35 shell.log
+          kill -0 "$pid"
+          noctalia msg panel-open control-center home
+          sleep 1
+          grim screens/home.png
+          noctalia msg panel-toggle control-center home || true
+          sleep 0.5
+          noctalia msg panel-open control-center power
+          sleep 1
+          grim screens/power.png
+          noctalia msg panel-toggle control-center power || true
+          sleep 0.5
+          noctalia msg settings-open system
+          sleep 1.5
+          grim screens/settings.png
+          kill "$pid"
+          EOF
+          runuser -u demo -- dbus-run-session -- bash demo.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-profile-screens
+          path: /tmp/demo/screens/*.png
