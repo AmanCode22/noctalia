@@ -15,7 +15,7 @@ jobs:
         with:
           name: noctalia-fedora44
           github-token: ${{ github.token }}
-          run-id: 51804413254
+          run-id: 51805584855
       - name: Install test dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False sway grim mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel tomlplusplus-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
@@ -38,6 +38,32 @@ jobs:
           start = ["launcher","workspaces"]
           center = ["clock"]
           end = ["power_profile","control-center","session"]
+          [widget.power_profile]
+          type = "power_profile"
+          show_label = true
+          show_glyph = true
+          format = "{short_label}"
+          [system.power]
+          backend = "tuned"
+          [system.power.tuned.powersave]
+          label = "Extreme Powersave"
+          short_label = "Eco"
+          icon = "powersaver"
+          [system.power.tuned.balanced-battery]
+          label = "Balanced Powersave"
+          short_label = "Battery"
+          icon = "battery"
+          [system.power.tuned.balanced-perf]
+          label = "Balanced Perf"
+          short_label = "Balanced+"
+          icon = "bolt"
+          osd_label = "Balanced Performance"
+          osd_icon = "performance"
+          [system.power.tuned.throughput-performance]
+          label = "Extreme Performance"
+          icon = "performance"
+          [system.power.tuned.virtual-guest]
+          visible = false
           EOF
           cat > fake.py <<'EOF'
           import dbus
@@ -106,9 +132,22 @@ jobs:
           grim screens/power.png
           noctalia msg panel-toggle control-center power || true
           sleep 0.5
+          noctalia msg power-cycle next
+          sleep 0.4
+          grim screens/bar-osd.png
+          sleep 2
           noctalia msg settings-open system
           sleep 1.5
           grim screens/settings.png
+          noctalia msg config-set system.power.tuned.balanced-perf.label '"Studio Mode"'
+          sleep 1
+          grim screens/renamed.png
+          noctalia msg power-cycle prev
+          sleep 1
+          cat switches.log
+          tail -22 shell.log
+          grep 'Switched to balanced-perf' switches.log
+          grep 'Switched to balanced$' switches.log
           kill "$pid"
           EOF
           runuser -u demo -- dbus-run-session -- bash demo.sh
