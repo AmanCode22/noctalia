@@ -15,7 +15,7 @@ jobs:
         with:
           name: noctalia-fedora44
           github-token: ${{ github.token }}
-          run-id: 51805584855
+          run-id: 51806099137
       - name: Install test dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False sway grim mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel tomlplusplus-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
@@ -42,7 +42,7 @@ jobs:
           type = "power_profile"
           show_label = true
           show_glyph = true
-          format = "{short_label}"
+          profile_format = "{short_label}"
           [system.power]
           backend = "tuned"
           [system.power.tuned.powersave]
@@ -130,6 +130,16 @@ jobs:
           noctalia msg panel-open control-center power
           sleep 1
           grim screens/power.png
+          click_at() {
+            swaymsg seat seat0 cursor set "$1" "$2" || true
+            sleep 0.15
+            swaymsg seat seat0 cursor press button1 || true
+            swaymsg seat seat0 cursor release button1 || true
+            sleep 0.5
+          }
+          click_at 805 185
+          grim screens/selector.png
+          click_at 805 132
           noctalia msg panel-toggle control-center power || true
           sleep 0.5
           noctalia msg power-cycle next
@@ -142,6 +152,7 @@ jobs:
           noctalia msg config-set system.power.tuned.balanced-perf.label '"Studio Mode"'
           sleep 1
           grim screens/renamed.png
+          grep 'Studio Mode' "$HOME/.local/state/noctalia/settings.toml"
           noctalia msg power-cycle prev
           sleep 1
           cat switches.log
