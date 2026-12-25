@@ -1,0 +1,31 @@
+name: Profile lint
+on:
+  push:
+    branches: [test/profile-lint]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel git meson ninja pkgconf ccache zstd \
+            wayland wayland-protocols \
+            libglvnd freetype2 fontconfig noto-fonts \
+            cairo pango harfbuzz \
+            libxkbcommon glib2 \
+            libsecret libsodium \
+            sdbus-cpp libpipewire wireplumber polkit \
+            pam curl libwebp libjxl libsndfile librsvg \
+            libqalculate libxml2 \
+            md4c tomlplusplus libical \
+            nlohmann-json stb \
+            jemalloc just clang mold
+
+      - uses: actions/checkout@v6
+
+      - run: just lint src/app/application_events.cpp src/app/application_ipc.cpp src/app/application_services.cpp src/config/schema/config_schema_system.cpp src/dbus/power/power_profiles_service.cpp src/shell/bar/widget_factory.cpp src/shell/bar/widgets/power_profile_widget.cpp src/shell/bar/widgets/power_profile_widget_definition.cpp src/shell/control_center/shortcut_registry.cpp src/shell/control_center/tabs/power_tab.cpp src/shell/settings/settings_content.cpp src/shell/settings/settings_registry_notifications.cpp src/shell/settings/settings_window_scene.cpp tests/power_profiles_test.cpp tests/widget_definition_test.cpp
