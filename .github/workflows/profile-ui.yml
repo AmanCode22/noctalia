@@ -18,7 +18,7 @@ jobs:
           run-id: 51806099137
       - name: Install test dependencies
         run: |
-          dnf install -y --setopt=install_weak_deps=False sway grim mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel tomlplusplus-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
+          dnf install -y --setopt=install_weak_deps=False sway grim wlrctl mesa-dri-drivers mesa-libEGL mesa-libGLES dbus-daemon dbus-tools python3-dbus python3-gobject-base shadow-utils util-linux google-noto-sans-fonts libsecret-devel libsodium-devel libical-devel libqalculate-devel sdbus-cpp-devel pipewire-devel wireplumber-devel polkit-devel libwebp-devel libjxl-devel libsndfile-devel librsvg2-devel md4c-devel jemalloc-devel libcurl-devel tomlplusplus-devel libxml2-devel pango-devel pam-devel libxkbcommon-devel fontconfig-devel
           tar -xzf noctalia-fedora44.tar.gz -C /
           ldd /usr/local/bin/noctalia
           install -m0755 "$(command -v sway)" /usr/local/bin/sway-headless
@@ -133,8 +133,8 @@ jobs:
           click_at() {
             swaymsg seat seat0 cursor set "$1" "$2" || true
             sleep 0.15
-            swaymsg seat seat0 cursor press button1 || true
-            swaymsg seat seat0 cursor release button1 || true
+            wlrctl pointer move 1 1 || true
+            wlrctl pointer click left || true
             sleep 0.5
           }
           click_at 805 185
@@ -152,6 +152,10 @@ jobs:
           noctalia msg config-set system.power.tuned.balanced-perf.label '"Studio Mode"'
           sleep 1
           grim screens/renamed.png
+          click_at 1505 672
+          wlrctl pointer scroll -450 0 || true
+          sleep 0.6
+          grim screens/editor.png
           grep 'Studio Mode' "$HOME/.local/state/noctalia/settings.toml"
           noctalia msg power-cycle prev
           sleep 1
